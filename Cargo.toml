@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/siwopaper-core",
+    "crates/siwopaper-engine",
+    "crates/siwopaper-cli",
+    "crates/siwopaper-ui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+windows = "0.101.0"
+windows-core = "0.101.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

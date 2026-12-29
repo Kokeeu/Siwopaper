@@ -1,0 +1,6 @@
+/target
+/dist
+crates/siwopaper-ui/gen/
+**/*.rs.bk
+*.pdb
+siwopaper.json

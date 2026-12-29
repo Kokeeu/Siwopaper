@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Siwopaper</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left ASCII-Studio Sidebar -->
+    <aside class="sidebar">
+      <div class="ascii-brand" aria-label="Siwopaper">
+<pre class="ascii-logo">╔═╗╦╦ ╦╔═╗
+╚═╗║║║║║ ║
+╚═╝╩╚╩╝╚═╝</pre>
+        <div class="ascii-logo-sub">
+          <span>─ P A P E R ─</span>
+          <span class="ver-tag">v0.1 · D3D11</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="section-cap">╭─ NAVEGACIÓN ──────────────╮</div>
+        <button class="nav-item active" data-view="all">
+          <span class="nav-glyph">◈</span>
+          <span class="nav-label">biblioteca</span>
+          <span class="nav-count" id="count-all">[3]</span>
+        </button>
+        <button class="nav-item" data-view="videos">
+          <span class="nav-glyph">▸</span>
+          <span class="nav-label">videos_hw</span>
+          <span class="nav-count" id="count-videos">[0]</span>
+        </button>
+        <button class="nav-item" data-view="shaders">
+          <span class="nav-glyph">✦</span>
+          <span class="nav-label">shaders_hlsl</span>
+          <span class="nav-count" id="count-shaders">[3]</span>
+        </button>
+        <button class="nav-item" data-view="favorites">
+          <span class="nav-glyph">★</span>
+          <span class="nav-label">favoritos</span>
+          <span class="nav-count" id="count-favorites">[0]</span>
+        </button>
+        <div class="nav-rule">├───────────────────────────┤</div>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-glyph">⌘</span>
+          <span class="nav-label">ajustes_sistema</span>
+        </button>
+      </nav>
+
+      <!-- Live TUI Engine Telemetry Box -->
+      <div class="tui-box engine-box">
+        <div class="tui-box-title">┌─ ENGINE_TELEMETRY ───────┐</div>
+        <div class="engine-status-line">
+          <span class="status-glyph offline" id="engine-dot">○</span>
+          <span class="engine-state" id="engine-state-text">CONECTANDO...</span>
+        </div>
+        <div class="ascii-meter-line" id="engine-fps-meter">FPS [░░░░░░░░░░] 0/60</div>
+        <div class="engine-monitors-mini" id="engine-monitors-mini">
+          <div class="mini-mon-line">[M1] ○ esperando motor...</div>
+        </div>
+        <div class="engine-actions">
+          <button class="tui-btn" id="btn-pause-toggle">[ ⏸ pausa ]</button>
+          <button class="tui-btn danger" id="btn-daemon-toggle">[ ■ stop ]</button>
+        </div>
+        <div class="engine-note">
+          ╰─ cerrar UI = 0 MB WebView2 ─╯
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-area">
+      <!-- Top ASCII Command Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="crumb">
+            <span class="crumb-prompt">~/siwopaper/</span><span id="view-title">biblioteca</span>
+          </div>
+          <span class="ascii-chip" id="desktop-mode-pill">[ DirectComposition ]</span>
+        </div>
+        <div class="topbar-right">
+          <div class="search-wrap" id="search-wrap">
+            <span class="search-prompt">/</span>
+            <input type="search" id="search-input" placeholder="filtrar fondos..." autocomplete="off" />
+          </div>
+          <button class="tui-btn-primary" id="btn-add-wallpapers">+ añadir_fondos</button>
+        </div>
+      </header>
+
+      <!-- Gallery View -->
+      <section class="content-scroll" id="view-gallery">
+        <!-- Interactive ASCII Multi-Monitor Selector -->
+        <div class="monitors-panel" id="monitors-panel">
+          <div class="monitors-panel-head">
+            <span class="panel-label">┌─ MONITORES_ACTIVOS</span>
+            <div class="layout-switch" id="layout-switch">
+              <button data-layout="per_monitor" class="active">[ ● independiente ]</button>
+              <button data-layout="span_all">[ ○ span_todos ]</button>
+            </div>
+          </div>
+          <div class="ascii-monitors-row" id="ascii-monitors-row"></div>
+        </div>
+
+        <!-- Gallery Header Rule -->
+        <div class="gallery-rule">
+          <span id="target-hint">▸ destino: [M1] Monitor 1 (Principal)</span>
+          <span class="rule-line"></span>
+          <span id="gallery-count-label">3 elementos</span>
+        </div>
+
+        <div class="wallpaper-grid" id="wallpaper-grid"></div>
+
+        <!-- ASCII Drop Zone -->
+        <div class="ascii-drop-zone" id="drop-banner">
+          <div class="drop-glyph">╭── ⇩ ──╮</div>
+          <div class="drop-copy">
+            <strong>ARRASTRA Y SUELTA VIDEOS O SHADERS AQUÍ</strong>
+            <p>MP4 · WEBM · MKV · MOV · WMV (hardware DXVA zero-copy) · .HLSL nativos</p>
+          </div>
+          <button class="tui-btn" id="btn-add-inline">[ explorar_archivos ]</button>
+        </div>
+      </section>
+
+      <!-- Settings View -->
+      <section class="content-scroll hidden" id="view-settings">
+        <div class="settings-grid">
+          <!-- Windows Startup & Multimonitor -->
+          <div class="tui-card">
+            <div class="tui-card-head">┌─ 01 · SISTEMA_Y_ARRANQUE</div>
+            <p class="card-desc">Configura el arranque silencioso del daemon (~556 KB) junto con Windows.</p>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Iniciar con Windows</strong>
+                <div class="subtext">Registra <code>siwopaper.exe</code> en HKCU\...\Run (sin abrir la UI)</div>
+              </div>
+              <label class="ascii-switch">
+                <input type="checkbox" id="opt-autostart" />
+                <span class="ascii-switch-track"></span>
+              </label>
+            </div>
+
+            <div class="field-block">
+              <label class="field-label">modo_multimonitor</label>
+              <div class="tui-segmented" id="settings-layout-group">
+                <button data-layout="per_monitor">Independiente</button>
+                <button data-layout="span_all">Extender (Span)</button>
+              </div>
+            </div>
+
+            <div class="config-footer">
+              <span class="subtext" id="config-dir-label">%APPDATA%\Siwopaper</span>
+              <button class="tui-btn" id="btn-open-config">[ abrir_carpeta ]</button>
+            </div>
+          </div>
+
+          <!-- Render Performance -->
+          <div class="tui-card">
+            <div class="tui-card-head">┌─ 02 · RENDER_D3D11</div>
+            <p class="card-desc">Controla el límite de fotogramas y el ajuste de relación de aspecto en GPU.</p>
+
+            <div class="field-block">
+              <label class="field-label">limite_fps</label>
+              <div class="tui-segmented" id="fps-group">
+                <button data-fps="24">24</button>
+                <button data-fps="30">30</button>
+                <button data-fps="60">60</button>
+                <button data-fps="120">120</button>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <label class="field-label">ajuste_video (monitor seleccionado)</label>
+              <div class="tui-segmented" id="fit-group">
+                <button data-fit="cover">Cover</button>
+                <button data-fit="contain">Contain</button>
+                <button data-fit="stretch">Stretch</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Audio & Playback -->
+          <div class="tui-card">
+            <div class="tui-card-head">┌─ 03 · AUDIO_Y_REPRODUCCIÓN</div>
+            <p class="card-desc">Ajustes instantáneos del reproductor Media Foundation DXVA.</p>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Silenciar audio</strong>
+                <div class="subtext">Evita sonido de fondo inesperado en videos</div>
+              </div>
+              <label class="ascii-switch">
+                <input type="checkbox" id="opt-muted" />
+                <span class="ascii-switch-track"></span>
+              </label>
+            </div>
+
+            <div class="range-row">
+              <div class="range-header">
+                <label for="opt-volume">volumen</label>
+                <span class="ascii-bar-inline" id="opt-volume-val">[░░░░░░░░░░] 0%</span>
+              </div>
+              <input type="range" id="opt-volume" min="0" max="100" step="1" value="0" />
+            </div>
+
+            <div class="range-row">
+              <div class="range-header">
+                <label for="opt-speed">velocidad</label>
+                <span class="ascii-bar-inline" id="opt-speed-val">[▓▓▓▓▓░░░░░] 1.00x</span>
+              </div>
+              <input type="range" id="opt-speed" min="0.25" max="2.0" step="0.05" value="1.0" />
+            </div>
+          </div>
+
+          <!-- Smart Auto-Pause -->
+          <div class="tui-card">
+            <div class="tui-card-head">┌─ 04 · AUTO_PAUSA (0% CPU / 0% GPU)</div>
+            <p class="card-desc">Pausa cada monitor de forma independiente y ejecuta <code>IDXGIDevice3::Trim()</code> al quedar todos pausados.</p>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Pantalla completa / Juegos</strong>
+                <div class="subtext">Pausa al instante apps D3D y borderless fullscreen</div>
+              </div>
+              <label class="ascii-switch">
+                <input type="checkbox" id="pol-fullscreen" />
+                <span class="ascii-switch-track"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Ventanas maximizadas</strong>
+                <div class="subtext">Pausa solo el monitor cubierto por una ventana maximizada</div>
+              </div>
+              <label class="ascii-switch">
+                <input type="checkbox" id="pol-maximized" />
+                <span class="ascii-switch-track"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Ahorro de batería</strong>
+                <div class="subtext">Suspende animaciones con Battery Saver activo</div>
+              </div>
+              <label class="ascii-switch">
+                <input type="checkbox" id="pol-battery-saver" />
+                <span class="ascii-switch-track"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Siempre en modo batería</strong>
+                <div class="subtext">Pausa al desconectar el cargador</div>
+              </div>
+              <label class="ascii-switch">
+                <input type="checkbox" id="pol-battery" />
+                <span class="ascii-switch-track"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Bloqueo de sesión (Win + L)</strong>
+                <div class="subtext">Detiene el renderizado al bloquear pantalla</div>
+              </div>
+              <label class="ascii-switch">
+                <input type="checkbox" id="pol-session-lock" />
+                <span class="ascii-switch-track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom TUI Status Dock -->
+      <footer class="quick-dock" id="quick-dock">
+        <div class="dock-now">
+          <span class="dock-tag" id="dock-type-badge">[SHADER]</span>
+          <div class="dock-info">
+            <div class="dock-title" id="dock-title">Aurora Borealis</div>
+            <div class="dock-sub" id="dock-sub">M1 · 60 FPS · DirectComposition</div>
+          </div>
+        </div>
+        <div class="dock-controls">
+          <button class="tui-icon-btn" id="dock-play-btn" title="Pausar / Reanudar">⏸</button>
+          <button class="tui-icon-btn" id="dock-mute-btn" title="Silenciar / Activar audio">🔇</button>
+          <input type="range" class="dock-volume" id="dock-volume" min="0" max="100" value="0" title="Volumen" />
+          <div class="dock-fps-pills" id="dock-fps-pills">
+            <button data-fps="24">24</button>
+            <button data-fps="30">30</button>
+            <button data-fps="60">60</button>
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ASCII Drag & Drop Overlay -->
+  <div class="drag-overlay hidden" id="drag-overlay">
+    <div class="drag-box">
+<pre class="drag-ascii">╭──────────────────────────────╮
+│         ✦  SOLTAR  ✦         │
+╰──────────────────────────────╯</pre>
+      <h2>Importar fondos a Siwopaper</h2>
+      <p>MP4 · WEBM · MKV · MOV · WMV · HLSL</p>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
