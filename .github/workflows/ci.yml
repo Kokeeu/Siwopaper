@@ -5,13 +5,14 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
   build-and-test:
-    name: Build & Test (Windows x64)
+    name: Build, Test & Installer (Windows x64)
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -31,9 +32,81 @@ jobs:
       - name: Build release binaries
         run: cargo build --release --workspace
 
-      - name: Report release binary sizes
+      - name: Build Windows installer (Inno Setup)
+        id: installer
         shell: pwsh
         run: |
-          Get-Item target\release\siwopaper.exe, target\release\siwopaper-ui.exe, target\release\siwopaper-ctl.exe |
+          $ErrorActionPreference = "Stop"
+
+          $cargoToml = Get-Content Cargo.toml -Raw
+          $version = if ($cargoToml -match '(?m)^\s*version\s*=\s*"([^"]+)"') { $Matches[1] } else { "0.1.0" }
+          $shortSha = $env:GITHUB_SHA.Substring(0, 7)
+          $tag = "v$version-$shortSha"
+
+          $parts = @()
+          if ($version -match '^(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?') {
+            for ($i = 1; $i -le 4; $i++) {
+              $parts += if ($Matches[$i]) { $Matches[$i] } else { "0" }
+            }
+            $numericVersion = $parts -join "."
+          } else {
+            $numericVersion = "0.1.0.0"
+          }
+
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
+          if (-not $iscc) {
+            foreach ($candidate in @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+            )) {
+              if (Test-Path $candidate) {
+                $iscc = $candidate
+                break
+              }
+            }
+          }
+          if (-not $iscc) {
+            Write-Host "Inno Setup no encontrado en el runner; instalando vía Chocolatey..."
+            choco install innosetup -y --no-progress
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          }
+
+          $sourceDir = (Resolve-Path "target\release").Path
+          $outputDir = Join-Path (Get-Location).Path "dist"
+          New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
+          $baseName = "Siwopaper-$tag-windows-x64-setup"
+
+          & $iscc `
+            "/DMyAppVersion=$version" `
+            "/DMyAppNumericVersion=$numericVersion" `
+            "/DMyAppTag=$tag" `
+            "/DMySourceDir=$sourceDir" `
+            "/DMyOutputDir=$outputDir" `
+            "/DMyOutputBaseFilename=$baseName" `
+            "installer\siwopaper.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "ISCC.exe falló con código $LASTEXITCODE"
+          }
+
+          $installerRel = "dist/$baseName.exe"
+          if (-not (Test-Path $installerRel)) {
+            throw "No se generó el instalador esperado: $installerRel"
+          }
+
+          "installer=$installerRel" >> $env:GITHUB_OUTPUT
+
+      - name: Report release binary & installer sizes
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.installer.outputs.installer }}
+        run: |
+          Get-Item target\release\siwopaper.exe, target\release\siwopaper-ui.exe, target\release\siwopaper-ctl.exe, $env:INSTALLER_PATH |
             Select-Object Name, @{N='SizeKB';E={[math]::Round($_.Length / 1KB, 1)}}, @{N='SizeMB';E={[math]::Round($_.Length / 1MB, 2)}} |
             Format-Table -AutoSize
+
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Siwopaper-windows-x64-installer
+          path: ${{ steps.installer.outputs.installer }}
+          retention-days: 14

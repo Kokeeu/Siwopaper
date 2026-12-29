@@ -62,11 +62,20 @@ Binarios generados en `target\release\`:
 .\target\release\siwopaper-ctl.exe stop
 ```
 
-## Releases automáticos con GitHub Actions
+## Instalador y Releases automáticos con GitHub Actions
 
-Al crear y subir un tag de versión (por ejemplo `v0.1.0`), `.github/workflows/release.yml` compila los 3 binarios en `windows-latest`, empaqueta `Siwopaper-v0.1.0-windows-x64.zip` con `SHA256SUMS.txt` y publica el Release automáticamente en GitHub:
+El instalador oficial de Windows (`Siwopaper-<versión>-windows-x64-setup.exe`, basado en Inno Setup 6 en [installer/siwopaper.iss](installer/siwopaper.iss)) se compila automáticamente en GitHub Actions (`windows-latest`):
+
+* **En cada push a `main` o ejecución manual (`.github/workflows/ci.yml`)**: ejecuta pruebas, compila los 3 binarios en modo release, genera el instalador `.exe` y lo sube como artefacto descargable (`Siwopaper-windows-x64-installer`) en la pestaña **Actions**.
+* **Al publicar un tag `v*` o ejecutar manualmente (`.github/workflows/release.yml`)**: compila y publica en **GitHub Releases** el instalador `Siwopaper-vX.Y.Z-windows-x64-setup.exe`, el paquete portable `Siwopaper-vX.Y.Z-windows-x64.zip` y `SHA256SUMS.txt`.
 
 ```powershell
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.1.1
+git push origin v0.1.1
 ```
+
+El instalador incluye:
+* Los 3 ejecutables (`siwopaper-ui.exe`, `siwopaper.exe`, `siwopaper-ctl.exe`) y los shaders HLSL integrados.
+* Instalación por usuario sin permisos de administrador por defecto (con opción para todos los usuarios).
+* Opciones para acceso directo en Escritorio, inicio automático con Windows y añadir `siwopaper-ctl` al `PATH`.
+* Detención limpia del motor antes de actualizar o desinstalar, limpieza automática de registro y verificación de WebView2 Runtime.
